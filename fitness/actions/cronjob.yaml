@@ -1,0 +1,102 @@
+# Fitness function 10 (Scaling) on a schedule, with no model in the loop.
+# Runs fitness/actions/scale_on_queue_depth.sh every minute against the student-answer queue.
+#
+# The script and the manifest it reads (adl/infrastructure/mtg-capabilities.adl, for
+# MIN_AUTO_GRADERS, MAX_AUTO_GRADERS and ANSWER_QUEUE_DEPTH_THRESHOLD) come from one ConfigMap,
+# created from the repository so neither is copied by hand:
+#
+#   kubectl -n mtg create configmap mtg-scale-on-queue-depth \
+#     --from-file=fitness/actions/scale_on_queue_depth.sh \
+#     --from-file=adl/infrastructure/mtg-capabilities.adl
+#   kubectl apply -f fitness/actions/cronjob.yaml
+#
+# Remove: kubectl delete -f fitness/actions/cronjob.yaml --ignore-not-found
+#         kubectl -n mtg delete configmap mtg-scale-on-queue-depth --ignore-not-found
+#
+# RBAC: the job may get and patch the scale of auto-grader-service, nothing wider. The depth
+# comes from the broker's management API over the cluster network with the broker's own
+# credentials Secret, so the job needs no access to pods or exec.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: mtg-scale-on-queue-depth
+  namespace: mtg
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: mtg-scale-auto-grader
+  namespace: mtg
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments/scale"]
+    resourceNames: ["auto-grader-service"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: mtg-scale-auto-grader
+  namespace: mtg
+subjects:
+  - kind: ServiceAccount
+    name: mtg-scale-on-queue-depth
+    namespace: mtg
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: mtg-scale-auto-grader
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: mtg-scale-on-queue-depth
+  namespace: mtg
+spec:
+  schedule: "* * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 50
+      template:
+        metadata:
+          annotations:
+            # a sidecar would keep the Job's pod running after the script exits
+            sidecar.istio.io/inject: "false"
+        spec:
+          serviceAccountName: mtg-scale-on-queue-depth
+          restartPolicy: Never
+          containers:
+            - name: scale
+              image: alpine/k8s:1.31.4
+              command: ["bash", "/config/scale_on_queue_depth.sh"]
+              env:
+                - name: ADL_FILE
+                  value: /config/mtg-capabilities.adl
+                - name: NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
+                - name: BROKER_MGMT_URL
+                  value: http://testing-broker:15672
+                - name: BROKER_MGMT_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: testing-broker-credentials
+                      key: username
+                - name: BROKER_MGMT_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: testing-broker-credentials
+                      key: password
+              volumeMounts:
+                - name: config
+                  mountPath: /config
+                  readOnly: true
+          volumes:
+            - name: config
+              configMap:
+                name: mtg-scale-on-queue-depth

@@ -1,0 +1,20 @@
+# A demonstration only: student sign-in takes 2 seconds longer, to show the Student UI under a
+# slow sign-in. No fitness function reads it.
+# Recover: kubectl delete -f fault-injection/signin-delay.yaml
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: signin-delay
+  namespace: mtg
+spec:
+  hosts:
+    - student-signin-service
+  http:
+    - fault:
+        delay:
+          percentage:
+            value: 100
+          fixedDelay: 2s
+      route:
+        - destination:
+            host: student-signin-service

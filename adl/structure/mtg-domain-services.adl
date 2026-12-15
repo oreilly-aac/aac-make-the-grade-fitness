@@ -1,0 +1,47 @@
+DESCRIPTION Describe the Make the Grade domain services and their components
+NAMESPACE MtgNS
+CATEGORY Structural
+DEFINE SYSTEM Make the Grade AS mtg
+    USING LANGUAGE Java
+
+    DEFINE DOMAIN Administration AS admin
+        DEFINE SERVICE Admin Sign-in AS admin-signin-service
+            DEFINE COMPONENT Admin Authentication AS auth
+        DEFINE SERVICE Test Administration AS test-admin-service
+            DEFINE COMPONENT Test Maintenance AS maintenance
+            DEFINE COMPONENT Test Scheduling AS scheduling
+        DEFINE SERVICE Reporting AS reporting-service
+            DEFINE COMPONENT Student Reports AS student_reports
+            DEFINE COMPONENT Teacher Reports AS teacher_reports
+            DEFINE COMPONENT School Reports AS school_reports
+            DEFINE COMPONENT Question Reports AS question_reports
+
+    DEFINE DOMAIN Testing AS testing
+        DEFINE SERVICE Student Sign-in AS student-signin-service
+            DEFINE COMPONENT Roster Authentication AS auth
+        DEFINE SERVICE Test Publisher AS test-publisher-service
+            DEFINE COMPONENT Cache Loader AS loader
+        DEFINE SERVICE Test Taker AS test-taker-service
+            DEFINE COMPONENT Question Delivery AS questions
+            DEFINE COMPONENT Answer Submission AS answers
+        DEFINE SERVICE Auto Grader AS auto-grader-service
+            DEFINE COMPONENT Answer Capture AS capture
+            DEFINE COMPONENT Auto Grade AS grade
+        DEFINE SERVICE Answer Recorder AS answer-recorder-service
+            DEFINE COMPONENT Answer Writer AS writer
+
+# Structural class-to-component assertion
+ASSERT(CLASSES are only CONTAINED within COMPONENTS within SERVICES)
+
+# Service boundary assertions: services share no classes, only messages
+ASSERT(each SERVICE HAS NO DEPENDENCY ON other services)
+
+# Component dependency assertions
+ASSERT(Test Scheduling IS DEPENDENT ON Test Maintenance)
+ASSERT(Test Maintenance HAS NO DEPENDENCY ON other components)
+ASSERT(Student Reports, Teacher Reports, School Reports and Question Reports
+       HAVE NO DEPENDENCY ON each other)
+ASSERT(Answer Submission IS DEPENDENT ON Question Delivery)
+ASSERT(Question Delivery HAS NO DEPENDENCY ON other components)
+ASSERT(Answer Capture IS DEPENDENT ON Auto Grade)
+ASSERT(Auto Grade HAS NO DEPENDENCY ON other components)

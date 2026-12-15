@@ -1,0 +1,21 @@
+# Fails fitness function 7 (Responsiveness): every request to the Test Taker is delayed 400 ms
+# by the calling sidecar, against NEXT_QUESTION_P95 (200 ms) and MESH_SLOW_BOUND (250 ms) in
+# adl/infrastructure/mtg-capabilities.adl. The system keeps working, only slower.
+# Recover: kubectl delete -f fault-injection/test-taker-delay.yaml
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: test-taker-delay
+  namespace: mtg
+spec:
+  hosts:
+    - test-taker-service
+  http:
+    - fault:
+        delay:
+          percentage:
+            value: 100
+          fixedDelay: 400ms
+      route:
+        - destination:
+            host: test-taker-service

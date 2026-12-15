@@ -1,0 +1,21 @@
+DESCRIPTION The two workflows that cross service boundaries, with their communication, coordination and consistency
+NAMESPACE MtgNS
+CATEGORY Dynamic Coupling
+
+DEFINE SAGA Test Scheduling Saga AS
+    DEFINE COMMUNICATION MtgNS.Test Administration TO MtgNS.Test Publisher AS asynchronous
+    DEFINE COORDINATION Choreography
+    DEFINE CONSISTENCY Eventual
+
+DEFINE SAGA Answer Grading Saga AS
+    DEFINE COMMUNICATION MtgNS.Test Taker TO MtgNS.Auto Grader AS asynchronous
+    DEFINE COMMUNICATION MtgNS.Auto Grader TO MtgNS.Answer Recorder AS asynchronous
+    DEFINE COORDINATION Choreography
+    DEFINE CONSISTENCY Eventual
+
+ASSERT(Communication between services adheres to the defined communication declarations)
+ASSERT(No synchronous communication between quanta)
+ASSERT(Test Taker returns the next question only after the answer is on the broker)
+ASSERT(Testing Quantum is temporally coupled to Administration Quantum: Test Taker
+       serves a test only after Test Publisher fills the Question Answer Cache from
+       the scheduled test)

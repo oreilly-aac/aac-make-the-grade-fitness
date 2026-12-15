@@ -1,0 +1,20 @@
+DESCRIPTION Code-level limits every Make the Grade service must respect
+NAMESPACE MtgNS
+CATEGORY Engineering Practices
+DEFINE CONST MAX_CYCLOMATIC_COMPLEXITY = 10
+DEFINE CONST MAX_DISTANCE = 0.3
+DEFINE CONST MAX_DUP_LINES = 10
+DEFINE SYSTEM Make the Grade AS mtg
+
+FOREACH SERVICE s IN mtg DO
+    FOREACH CLASS cls IN s DO
+        FOREACH METHOD m IN cls DO
+            ASSERT(cyclomatic complexity of m < MAX_CYCLOMATIC_COMPLEXITY)
+        END
+    END
+    FOREACH COMPONENT c IN s DO
+        ASSERT(normalized distance from the main sequence of c < MAX_DISTANCE)
+    END
+    ASSERT(no code file in s shares MAX_DUP_LINES or more
+           identical lines of code with any file in another service)
+END

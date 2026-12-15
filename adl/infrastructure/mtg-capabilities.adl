@@ -1,0 +1,40 @@
+TYPE operational
+DESCRIPTION Scalability, responsiveness, queue depth and connection limits at exercise scale
+NAMESPACE MtgNS
+CATEGORY Infrastructure
+DEFINE SYSTEM Make the Grade AS mtg
+    DEFINE CONST MAX_CONCURRENT_STUDENTS = 100
+    DEFINE CONST MAX_ANSWERS_DB_CONNECTIONS = 10
+    DEFINE CONST ANSWER_QUEUE_DEPTH_THRESHOLD = 100
+    DEFINE CONST NEXT_QUESTION_P95 = 200ms
+    DEFINE CONST MESH_SLOW_BOUND = 250ms
+    DEFINE CONST MESH_SLOW_SHARE = 0.05
+    DEFINE CONST MIN_AUTO_GRADERS = 1
+    DEFINE CONST MAX_AUTO_GRADERS = 8
+
+    DEFINE CAPABILITY Scalability AS max MAX_CONCURRENT_STUDENTS concurrent students FOR Test Taker
+    DEFINE CAPABILITY Responsiveness AS p95 < NEXT_QUESTION_P95 FOR Test Taker
+    DEFINE CAPABILITY Elasticity AS dynamically-scale-up FOR Auto Grader
+
+# Responsiveness and scalability
+ASSERT(next-question responsiveness stays within NEXT_QUESTION_P95
+       at MAX_CONCURRENT_STUDENTS)
+# The mesh records latency in coarse buckets (100, 250, 500 ms), so it cannot place a p95
+# against 200 ms; the service's own histogram can. The mesh's view of the same requests is
+# held to the nearest bound it can measure.
+ASSERT(no more than MESH_SLOW_SHARE of next-question requests take longer than
+       MESH_SLOW_BOUND in the mesh's view at MAX_CONCURRENT_STUDENTS)
+
+# Queue depth: the student-answer queue is read as fast as it is written
+ASSERT(student-answer queue depth stays below ANSWER_QUEUE_DEPTH_THRESHOLD)
+ASSERT(Auto Grader scales out to MAX_AUTO_GRADERS when student-answer queue depth
+       reaches ANSWER_QUEUE_DEPTH_THRESHOLD and scales in to MIN_AUTO_GRADERS once the
+       queue drains)
+ASSERT(Auto Grader never runs fewer than MIN_AUTO_GRADERS or more than MAX_AUTO_GRADERS
+       replicas)
+
+# Connections: the Student Answers Database has a hard limit and must never be exhausted
+ASSERT(the connection pools that reach the Student Answers Database together hold fewer
+       than MAX_ANSWERS_DB_CONNECTIONS connections)
+ASSERT(at least one Student Answers Database connection is free at MAX_CONCURRENT_STUDENTS)
+ASSERT(no request waits for a Student Answers Database connection at MAX_CONCURRENT_STUDENTS)

@@ -1,0 +1,22 @@
+# Fails fitness function 4 (Communication style): every request to Reporting is aborted with
+# HTTP 503 by the calling sidecar, so the Admin Gateway's synchronous forward to Reporting
+# fails and the agent reports the failing hop. The forward stays inside the Administration
+# Quantum, so fitness function 5 (Quantum boundary) stays green under it.
+# Recover: kubectl delete -f fault-injection/reporting-abort.yaml
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: reporting-abort
+  namespace: mtg
+spec:
+  hosts:
+    - reporting-service
+  http:
+    - fault:
+        abort:
+          percentage:
+            value: 100
+          httpStatus: 503
+      route:
+        - destination:
+            host: reporting-service

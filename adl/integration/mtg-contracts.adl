@@ -1,0 +1,46 @@
+DESCRIPTION Contract abstraction of each channel a quantum publishes
+DESCRIPTION Read with mtg-static-quantum.adl to compute quantum contract abstraction (QCA)
+DESCRIPTION and distance from the quantum main sequence.
+DESCRIPTION
+DESCRIPTION A channel's contract abstraction cannot be observed from a running cluster alone.
+DESCRIPTION It is declared here, and the build holds the system to it: each event contract is
+DESCRIPTION a published AsyncAPI schema in the app repository, which serves as the schema
+DESCRIPTION registry, and a compatibility check fails the build on a breaking change.
+NAMESPACE MtgNS
+CATEGORY Contract Coupling
+
+DEFINE SYSTEM Make the Grade AS mtg
+
+    DEFINE CONTRACT scheduled-test BETWEEN {Test Administration, Test Publisher}
+           AS NAME-VALUE-PAIRS
+           including {test_id, grade_level, questions[question_id, text, choices, answer_key]}
+    DEFINE CONTRACT student-answer BETWEEN {Test Taker, Auto Grader}
+           AS NAME-VALUE-PAIRS
+           including {student_id, teacher_id, school_id, test_id, question_id, answer}
+    DEFINE CONTRACT graded-answer BETWEEN {Auto Grader, Answer Recorder}
+           AS NAME-VALUE-PAIRS
+           including {student_id, teacher_id, school_id, test_id, question_id, answer, correct}
+    DEFINE CONTRACT report-request BETWEEN {Admin Gateway, Reporting}
+           AS STRICT USING REST
+
+    DEFINE CAPABILITY Contract Abstraction AS versioned-event FOR scheduled-test
+    DEFINE CAPABILITY Contract Abstraction AS versioned-event FOR student-answer
+    DEFINE CAPABILITY Contract Abstraction AS versioned-event FOR graded-answer
+    DEFINE CAPABILITY Published Schema AS asyncapi FOR scheduled-test
+    DEFINE CAPABILITY Published Schema AS asyncapi FOR student-answer
+    DEFINE CAPABILITY Published Schema AS asyncapi FOR graded-answer
+    DEFINE CAPABILITY Compatibility Check AS backward FOR scheduled-test
+    DEFINE CAPABILITY Compatibility Check AS backward FOR student-answer
+    DEFINE CAPABILITY Compatibility Check AS backward FOR graded-answer
+
+    DEFINE CONST NDQMS_MAX = 0.5
+    DEFINE CONST NDQMS_MEAN_MAX = 0.3
+    DEFINE CAPABILITY Contract Abstraction AS versioned-sync-api FOR report-request
+
+ASSERT(Every published channel declares a Contract Abstraction capability)
+ASSERT(Every message on the broker carries the version of its contract)
+ASSERT(Every message on the broker validates against its published schema)
+ASSERT(No change to a published schema breaks its existing consumers)
+ASSERT(No quantum's NDQMS exceeds NDQMS_MAX and the mean NDQMS stays within NDQMS_MEAN_MAX)
+ASSERT(No quantum publishes a shared-database channel)
+ASSERT(No quantum publishes a shared-library channel)

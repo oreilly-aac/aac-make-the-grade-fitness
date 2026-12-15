@@ -1,0 +1,13 @@
+DESCRIPTION No student answer is lost between the Test Taker and the Student Answers Database
+NAMESPACE MtgNS
+CATEGORY Data
+DEFINE SYSTEM Make the Grade AS mtg
+    DEFINE CACHE Question Answer Cache AS qa-cache
+    DEFINE DATABASE Student Answers Database AS answers-db
+
+ASSERT(Once the broker is drained, every answer the Test Taker accepted has been
+       written to the Student Answers Database with its grade)
+ASSERT(The Student Answers Database holds one row per student, test and question:
+       the student's latest answer)
+ASSERT(Every recorded grade equals the answer key held in the Question Answer Cache
+       for that test and question)

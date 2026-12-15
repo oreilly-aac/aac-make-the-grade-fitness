@@ -1,0 +1,35 @@
+DESCRIPTION Define service, database and cache relationships
+NAMESPACE MtgNS
+CATEGORY Data
+DEFINE SYSTEM Make the Grade AS mtg
+    DEFINE DATABASE Test Database AS test-db
+    DEFINE DATABASE Student Answers Database AS answers-db
+    DEFINE CACHE Question Answer Cache AS qa-cache
+
+    DEFINE DOMAIN Administration AS admin
+        DEFINE SERVICE Admin Sign-in AS admin-signin-service
+        DEFINE SERVICE Test Administration AS test-admin-service
+        DEFINE SERVICE Reporting AS reporting-service
+
+    DEFINE DOMAIN Testing AS testing
+        DEFINE SERVICE Student Sign-in AS student-signin-service
+        DEFINE SERVICE Test Publisher AS test-publisher-service
+        DEFINE SERVICE Test Taker AS test-taker-service
+        DEFINE SERVICE Auto Grader AS auto-grader-service
+        DEFINE SERVICE Answer Recorder AS answer-recorder-service
+
+# Database ownership
+ASSERT(Test Database is only accessed by Test Administration and Admin Sign-in)
+ASSERT(Student Answers Database is only accessed by Answer Recorder and Reporting)
+
+# The cache is filled from the schedule queue, never read from the Test Database.
+# Questions and answer keys belong to the Test Publisher; a student's position in the
+# test belongs to the Test Taker, which is the only service that tracks it.
+ASSERT(Question and answer key entries in the Question Answer Cache
+       are only written by Test Publisher)
+ASSERT(Student position entries in the Question Answer Cache
+       are only written by Test Taker)
+ASSERT(Question Answer Cache is only read by Test Taker and Auto Grader)
+
+# The roster is hardcoded in the sign-in service for this exercise
+ASSERT(Student Sign-in accesses no database)

@@ -1,0 +1,43 @@
+DESCRIPTION Define the quanta, what each contains, and the communication between them
+NAMESPACE MtgNS
+CATEGORY Static Coupling
+DEFINE SYSTEM Make the Grade AS mtg
+    DEFINE QUANTUM Administration Quantum
+    DEFINE QUANTUM Testing Quantum
+
+    DEFINE DATABASE Test Database AS test-db WITHIN Administration Quantum
+    DEFINE DATABASE Student Answers Database AS answers-db WITHIN Administration Quantum
+    DEFINE CACHE Question Answer Cache AS qa-cache WITHIN Testing Quantum
+    DEFINE BROKER Administration Broker AS admin-broker WITHIN Administration Quantum
+    DEFINE BROKER Testing Broker AS testing-broker WITHIN Testing Quantum
+
+    DEFINE GATEWAY Admin Gateway AS admin-gateway WITHIN Administration Quantum
+    DEFINE GATEWAY Testing Gateway AS testing-gateway WITHIN Testing Quantum
+
+    DEFINE DOMAIN Administration AS admin
+        DEFINE SERVICE Admin Sign-in AS admin-signin-service WITHIN Administration Quantum
+        DEFINE SERVICE Test Administration AS test-admin-service WITHIN Administration Quantum
+        DEFINE SERVICE Reporting AS reporting-service WITHIN Administration Quantum
+
+    DEFINE DOMAIN Testing AS testing
+        DEFINE SERVICE Student Sign-in AS student-signin-service WITHIN Testing Quantum
+        DEFINE SERVICE Test Publisher AS test-publisher-service WITHIN Testing Quantum
+        DEFINE SERVICE Test Taker AS test-taker-service WITHIN Testing Quantum
+        DEFINE SERVICE Auto Grader AS auto-grader-service WITHIN Testing Quantum
+        DEFINE SERVICE Answer Recorder AS answer-recorder-service WITHIN Administration Quantum
+
+    DEFINE COMMUNICATION Test Administration TO Test Publisher AS asynchronous
+    DEFINE COMMUNICATION Test Taker TO Auto Grader AS asynchronous
+    DEFINE COMMUNICATION Auto Grader TO Answer Recorder AS asynchronous
+    DEFINE COMMUNICATION Admin Gateway TO Reporting AS synchronous
+
+ASSERT(Test Database is only accessed by Administration Quantum services)
+ASSERT(Student Answers Database is only accessed by Administration Quantum services)
+ASSERT(Do not allow static coupling between quanta not specified here)
+ASSERT(No library is shared between Administration Quantum and Testing Quantum)
+ASSERT(Each quantum publishes only to its own broker: Test Administration publishes the
+       scheduled test to the Administration Broker, Test Taker and Auto Grader publish
+       the student answer and the graded answer to the Testing Broker)
+ASSERT(The only communication between quanta is a consumer reading the other quantum's
+       broker: Test Publisher reads the scheduled test from the Administration Broker
+       and Answer Recorder reads the graded answer from the Testing Broker)
